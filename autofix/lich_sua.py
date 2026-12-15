@@ -38,31 +38,64 @@ class LichSua:
         Dòng HOAN_THIEN bên dưới thuộc Mục 4.4: xoá hết các thao tác đang chờ làm lại."""
         self.ds_sua.append(ma_phieu)
         self._lich_su.push(("dat", ma_phieu))
-        # HOAN_THIEN (Mục 4.4)
+        # Có thao tác mới -> xoá toàn bộ stack chờ làm lại
+        self._lam_lai = ArrayStack()
 
     def huy_sua(self, ma_phieu):
         """Huỷ lần xuất hiện đầu tiên của ma_phieu, ghi ("huy", ma_phieu, vi_tri), trả True.
         Không có thì trả False, không ghi gì.
         Mục 4.4: huỷ thành công thì xoá hết các thao tác đang chờ làm lại."""
-        # HOAN_THIEN
-        if self.ds_sua is None:
+        # Tìm vị trí xuất hiện đầu tiên theo O(n); không có thì trả False ngay
+        vi_tri = -1
+        for i, phieu in enumerate(self.ds_sua):
+            if phieu == ma_phieu:
+                vi_tri = i
+                break
+        if vi_tri == -1:
             return False
-        index = self.ds_sua.index if ma_phieu in self.ds_sua else False
-        if index == False:
-            return False
-        self.ds_sua.pop(index)
-        self._lich_su.push("huy",ma_phieu, index )
-        self._lam_lai.clear()
+
+        self.ds_sua.pop(vi_tri)
+        self._lich_su.push(("huy", ma_phieu, vi_tri))
+        # Huỷ thành công -> xoá các thao tác đang chờ làm lại
+        self._lam_lai = ArrayStack()
+        return True
 
     def hoan_tac(self):
         """Bỏ thao tác gần nhất, đưa danh sách về trạng thái trước thao tác đó, trả về mã phiếu sửa.
         Không có thao tác nào thì trả None.
         Mục 4.4: đẩy bộ thao tác vừa bỏ vào _lam_lai."""
-        # HOAN_THIEN
-        pass
+        if self._lich_su.is_empty():
+            return None
+
+        thao_tac = self._lich_su.pop()
+        self._lam_lai.push(thao_tac)
+
+        loai = thao_tac[0]
+        if loai == "dat":
+            _, ma_phieu = thao_tac
+            self.ds_sua.pop()
+            return ma_phieu
+
+        _, ma_phieu, vi_tri = thao_tac
+        self.ds_sua.insert(vi_tri, ma_phieu)
+        return ma_phieu
 
     def lam_lai(self):
         """Mục 4.4. Làm lại thao tác ở đỉnh _lam_lai trực tiếp trên ds_sua (không gọi dat_sua, huy_sua),
         đẩy chính bộ đó vào _lich_su một lần, trả về mã phiếu sửa. _lam_lai rỗng thì trả None."""
-        # HOAN_THIEN
-        pass
+        if self._lam_lai.is_empty():
+            return None
+
+        thao_tac = self._lam_lai.pop()
+        loai = thao_tac[0]
+
+        if loai == "dat":
+            _, ma_phieu = thao_tac
+            self.ds_sua.append(ma_phieu)
+        else:
+            _, ma_phieu, vi_tri = thao_tac
+            self.ds_sua.pop(vi_tri)
+
+        # Ghi lại đúng bộ thao tác vào _lich_su mà không xoá _lam_lai
+        self._lich_su.push(thao_tac)
+        return ma_phieu
